@@ -7,8 +7,19 @@ import { describe, expect, it, vi } from "vitest";
 import { MapView } from "@/components/map/MapView";
 import type { ResourceMapItem } from "@/types/sihe";
 
-const { createdIcons } = vi.hoisted(() => ({
+const { createdIcons, mapApi } = vi.hoisted(() => ({
   createdIcons: [] as Array<{ html?: string }>,
+  mapApi: {
+    setView: vi.fn(),
+    panInside: vi.fn(),
+    fitBounds: vi.fn(),
+    zoomIn: vi.fn(),
+    zoomOut: vi.fn(),
+    getPane: () => null,
+    createPane: () => ({ style: {} }),
+    getContainer: () => document.createElement("div"),
+    invalidateSize: vi.fn(),
+  },
 }));
 
 vi.mock("leaflet", () => ({
@@ -52,15 +63,7 @@ vi.mock("react-leaflet", () => ({
       </div>
     );
   },
-  useMap: () => ({
-    setView: vi.fn(),
-    panInside: vi.fn(),
-    fitBounds: vi.fn(),
-    zoomIn: vi.fn(),
-    zoomOut: vi.fn(),
-    getPane: () => null,
-    createPane: () => ({ style: {} }),
-  }),
+  useMap: () => mapApi,
   useMapEvents: () => null,
 }));
 
@@ -140,6 +143,44 @@ describe("MapView", () => {
 
     const cluster = createdIcons.find((icon) => icon.html?.includes("Grupo de"));
     expect(cluster?.html).toContain('title="Grupo de 2 recursos"');
+  });
+
+  it("llama a invalidateSize cuando el contenedor cambia de tamaño", () => {
+    mapApi.invalidateSize.mockClear();
+    let onResize: (() => void) | undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          onResize = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+
+    let flushFrame: { mockRestore: () => void } | undefined;
+    try {
+      render(
+        <MemoryRouter>
+          <MapView items={[]} locateToken={0} />
+        </MemoryRouter>,
+      );
+
+      expect(onResize).toEqual(expect.any(Function));
+      flushFrame = vi
+        .spyOn(window, "requestAnimationFrame")
+        .mockImplementation((callback: FrameRequestCallback) => {
+          callback(0);
+          return 1;
+        });
+      onResize?.();
+      expect(mapApi.invalidateSize).toHaveBeenCalled();
+    } finally {
+      flushFrame?.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });
 
