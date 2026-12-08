@@ -285,6 +285,7 @@ export function MapView({
         onTileError={onTileError ?? (() => undefined)}
       />
       <ZoomBridge zoomInToken={zoomInToken} zoomOutToken={zoomOutToken} />
+      <SizeSync />
       <MapClick onMapClick={onMapClick} />
       <LocateControl
         token={locateToken}
@@ -412,6 +413,26 @@ export function MapView({
   );
 }
 type ViewPadding = { top: number; right: number; bottom: number; left: number };
+function SizeSync() {
+  const map = useMap();
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const container = map.getContainer();
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        map.invalidateSize();
+      });
+    });
+    observer.observe(container);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [map]);
+  return null;
+}
 function ZoomBridge({
   zoomInToken,
   zoomOutToken,
