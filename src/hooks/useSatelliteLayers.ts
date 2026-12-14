@@ -20,7 +20,7 @@ export function useSatelliteLayers() {
   );
   const [date, setDate] = useState(() => yesterdayInArgentina());
   const [windowMode, setWindowMode] = useState<FirmsWindow>("24h");
-  const [source, setSource] = useState<FirmsSourceChoice>("VIIRS_SNPP_NRT");
+  const [source, setSource] = useState<FirmsSourceChoice>("viirs_all");
   const [confidence, setConfidence] = useState<FirmsConfidenceFilter>("todas");
   const [minFrp, setMinFrp] = useState("");
   const [opacity, setOpacity] = useState(1);

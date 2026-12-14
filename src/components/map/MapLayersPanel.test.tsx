@@ -16,7 +16,7 @@ function renderPanel(overlays: string[] = []) {
       overlays={overlays}
       date="2026-10-10"
       windowMode="24h"
-      source="VIIRS_SNPP_NRT"
+      source="viirs_all"
       confidence="todas"
       minFrp=""
       opacity={1}
@@ -83,5 +83,14 @@ describe("MapLayersPanel", () => {
     expect(screen.getByText("Confianza")).toBeTruthy();
     expect(screen.getByText("Fecha de imagen")).toBeTruthy();
     expect(screen.getByText("Avanzado").closest("details")?.hasAttribute("open")).toBe(false);
+  });
+
+  it("el selector de satélite no ofrece VIIRS S-NPP", () => {
+    renderPanel([OVERLAY_FIRMS]);
+    fireEvent.click(screen.getByText("Avanzado"));
+    expect(screen.queryByRole("option", { name: "VIIRS S-NPP" })).toBeNull();
+    expect(screen.getByRole("option", { name: "VIIRS NOAA-20" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "VIIRS NOAA-21" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Todos los VIIRS" })).toBeTruthy();
   });
 });

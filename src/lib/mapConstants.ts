@@ -58,7 +58,7 @@ export const OPENTOPO_ATTRIBUTION =
 
 export const GIBS_WMTS_BASE =
   "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
-export const GIBS_MODIS_721 = "MODIS_Terra_CorrectedReflectance_Bands721";
+export const GIBS_MODIS_721 = "MODIS_Aqua_CorrectedReflectance_Bands721";
 /** NOAA-20 sigue disponible; S-NPP también respondió para la misma fecha. */
 export const GIBS_VIIRS_M11 = "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1";
 export const GIBS_NATIVE_ZOOM = 9;
@@ -70,7 +70,7 @@ export const GIBS_MIN_DATE = "2015-11-24";
 export const GIBS_WMS_URL =
   "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi";
 export const GIBS_WMS_LAYERS =
-  "VIIRS_SNPP_Thermal_Anomalies_375m_All,VIIRS_NOAA20_Thermal_Anomalies_375m_All,MODIS_Combined_Thermal_Anomalies_All";
+  "VIIRS_NOAA21_Thermal_Anomalies_375m_All,VIIRS_NOAA20_Thermal_Anomalies_375m_All,MODIS_Combined_Thermal_Anomalies_All";
 export const GIBS_WMS_VERSION = "1.3.0";
 
 export const FIRMS_API_BASE =

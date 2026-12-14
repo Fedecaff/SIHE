@@ -33,8 +33,7 @@ export type FirmsCall = {
   date?: string;
 };
 
-const VIIRS_SOURCES: FirmsSource[] = [
-  "VIIRS_SNPP_NRT",
+export const VIIRS_SOURCES: FirmsSource[] = [
   "VIIRS_NOAA20_NRT",
   "VIIRS_NOAA21_NRT",
 ];

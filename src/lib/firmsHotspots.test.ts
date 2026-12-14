@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  VIIRS_SOURCES,
   dedupeHotspots,
   filterHotspots,
   firmsCallsFor,
@@ -25,7 +26,12 @@ describe("focos FIRMS", () => {
       { source: "VIIRS_SNPP_NRT", days: 5 },
       { source: "VIIRS_SNPP_NRT", days: 2, date: "2026-10-06" },
     ]);
-    expect(firmsCallsFor("viirs_all", "dia", "2026-08-01", now)).toHaveLength(3);
+    expect(firmsCallsFor("viirs_all", "dia", "2026-08-01", now)).toHaveLength(2);
+  });
+
+  it("VIIRS_SOURCES no incluye S-NPP", () => {
+    expect(VIIRS_SOURCES).not.toContain("VIIRS_SNPP_NRT");
+    expect(VIIRS_SOURCES).toEqual(["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"]);
   });
 
   it("lee el CSV por encabezado y descarta duplicados", () => {
