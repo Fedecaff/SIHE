@@ -205,7 +205,6 @@ export function MapLayersPanel({
                   value={source}
                   onChange={(event) => onSource(event.target.value as FirmsSourceChoice)}
                 >
-                  <option value="VIIRS_SNPP_NRT">VIIRS S-NPP</option>
                   <option value="VIIRS_NOAA20_NRT">VIIRS NOAA-20</option>
                   <option value="VIIRS_NOAA21_NRT">VIIRS NOAA-21</option>
                   <option value="MODIS_NRT">MODIS</option>
