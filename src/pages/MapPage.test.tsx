@@ -4,9 +4,53 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/layout/AppShell";
 import { MapPage } from "@/pages/MapPage";
 
-const { closeRoute } = vi.hoisted(() => ({
-  closeRoute: vi.fn(),
-}));
+const { closeRoute, mockRoute } = vi.hoisted(() => {
+  const closeRoute = vi.fn();
+  const mockRoute = {
+    destination: {
+      lat: -28.47,
+      lng: -65.78,
+      label: "Cuartel",
+      kind: "direccion" as const,
+    } as {
+      lat: number;
+      lng: number;
+      label: string;
+      kind: "direccion" | "punto" | "recurso";
+    } | null,
+    origin: { lat: -28.5, lng: -65.8 } as { lat: number; lng: number } | null,
+    route: {
+      geometry: [] as unknown[],
+      distanceM: 1200,
+      durationS: 240,
+      steps: [] as unknown[],
+    } as {
+      geometry: unknown[];
+      distanceM: number;
+      durationS: number;
+      steps: unknown[];
+    } | null,
+    loading: false,
+    error: null as string | null,
+    needsOrigin: false,
+    pickingOriginOnMap: false,
+    pickingDestinationOnMap: false,
+    markedPoint: null as { lat: number; lng: number } | null,
+    followLive: false,
+    startTo: vi.fn(),
+    setOriginFromAddress: vi.fn(),
+    beginPickOriginOnMap: vi.fn(),
+    setOriginFromMap: vi.fn(),
+    beginPickDestinationOnMap: vi.fn(),
+    setDestinationFromMap: vi.fn(),
+    startRouteToMarkedPoint: vi.fn(),
+    clearMarkedPoint: vi.fn(),
+    cancelPickDestination: vi.fn(),
+    closeRoute,
+    setFollowLive: vi.fn(),
+  };
+  return { closeRoute, mockRoute };
+});
 
 vi.mock("leaflet", () => ({
   default: {
@@ -87,37 +131,49 @@ vi.mock("@/hooks/useRoute", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/useRoute")>();
   return {
     ...actual,
-    useRoute: () => ({
-      destination: {
-        lat: -28.47,
-        lng: -65.78,
-        label: "Cuartel",
-        kind: "direccion" as const,
-      },
-      origin: { lat: -28.5, lng: -65.8 },
-      route: { geometry: [], distanceM: 1200, durationS: 240, steps: [] },
-      loading: false,
-      error: null,
-      needsOrigin: false,
-      pickingOriginOnMap: false,
-      pickingDestinationOnMap: false,
-      followLive: false,
-      startTo: vi.fn(),
-      setOriginFromAddress: vi.fn(),
-      beginPickOriginOnMap: vi.fn(),
-      setOriginFromMap: vi.fn(),
-      beginPickDestinationOnMap: vi.fn(),
-      setDestinationFromMap: vi.fn(),
-      cancelPickDestination: vi.fn(),
-      closeRoute,
-      setFollowLive: vi.fn(),
-    }),
+    useRoute: () => mockRoute,
   };
 });
+
+function setDesktopMatchMedia() {
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes("1024") || query.includes("1280"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+}
+
+function resetRouteMock() {
+  mockRoute.destination = {
+    lat: -28.47,
+    lng: -65.78,
+    label: "Cuartel",
+    kind: "direccion",
+  };
+  mockRoute.origin = { lat: -28.5, lng: -65.8 };
+  mockRoute.route = {
+    geometry: [],
+    distanceM: 1200,
+    durationS: 240,
+    steps: [],
+  };
+  mockRoute.loading = false;
+  mockRoute.error = null;
+  mockRoute.needsOrigin = false;
+  mockRoute.pickingOriginOnMap = false;
+  mockRoute.pickingDestinationOnMap = false;
+  mockRoute.markedPoint = null;
+  mockRoute.followLive = false;
+}
 
 describe("MapPage", () => {
   beforeEach(() => {
     closeRoute.mockReset();
+    resetRouteMock();
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: (query: string) => ({
@@ -143,15 +199,7 @@ describe("MapPage", () => {
   });
 
   it("en escritorio el botón del panel no queda dentro del buscador", () => {
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: (query: string) => ({
-        matches: query.includes("1024") || query.includes("1280"),
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }),
-    });
+    setDesktopMatchMedia();
     render(
       <MemoryRouter>
         <MapPage />
@@ -187,5 +235,48 @@ describe("MapPage", () => {
     expect(mains).toHaveLength(1);
     expect(mains[0]?.classList.contains("app-main")).toBe(true);
     expect(mains[0]?.querySelector(".map-page")).toBeTruthy();
+  });
+
+  it("en escritorio, al marcar punto muestra la indicación para marcar destino", () => {
+    setDesktopMatchMedia();
+    mockRoute.destination = null;
+    mockRoute.origin = null;
+    mockRoute.route = null;
+    mockRoute.pickingDestinationOnMap = true;
+    mockRoute.markedPoint = null;
+
+    render(
+      <MemoryRouter>
+        <MapPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("complementary", { name: "Marcar punto en el mapa" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Marcar punto en el mapa", level: 2 })).toBeTruthy();
+    expect(screen.getByText("Tocá el mapa para marcar el destino")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+  });
+
+  it("en escritorio, con punto marcado muestra Cómo llegar y Quitar punto", () => {
+    setDesktopMatchMedia();
+    mockRoute.destination = null;
+    mockRoute.origin = null;
+    mockRoute.route = null;
+    mockRoute.pickingDestinationOnMap = false;
+    mockRoute.markedPoint = { lat: -28.47, lng: -65.78 };
+
+    render(
+      <MemoryRouter>
+        <MapPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("complementary", { name: "Punto marcado" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Punto marcado", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Punto marcado" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cómo llegar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Quitar punto" })).toBeTruthy();
   });
 });

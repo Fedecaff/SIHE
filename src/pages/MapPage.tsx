@@ -244,7 +244,9 @@ export function MapPage() {
 
   const sheetTitle =
     view.kind === "picking"
-      ? "Tocá el mapa para marcar el origen"
+      ? pickingDestinationOnMap
+        ? "Marcar punto en el mapa"
+        : "Tocá el mapa para marcar el origen"
       : view.kind === "filtros"
         ? "Filtros"
         : view.kind === "capas"
@@ -291,6 +293,7 @@ export function MapPage() {
 
   function renderSheetBody() {
     if (view.kind === "picking") {
+      if (pickingDestinationOnMap) return <RoutePanel />;
       return <p>Elegí un punto en el mapa. La ruta sigue abierta.</p>;
     }
     if (view.kind === "filtros") {
@@ -393,7 +396,7 @@ export function MapPage() {
     if (pickingOriginOnMap) {
       return <p>Elegí un punto en el mapa. La ruta sigue abierta.</p>;
     }
-    if (destination) return <RoutePanel />;
+    if (pickingDestinationOnMap || markedPoint || destination) return <RoutePanel />;
     if (panel.detail === "recurso" && selected) {
       return (
         <MapResourceCard
@@ -459,6 +462,13 @@ export function MapPage() {
   }
 
   const detail = renderDetail();
+  const rightDockTitle = destination
+    ? "Cómo llegar"
+    : markedPoint
+      ? "Punto marcado"
+      : pickingDestinationOnMap
+        ? "Marcar punto en el mapa"
+        : sheetTitle;
   const searchBar = (
     <MapSearchBar
       query={addressQuery}
@@ -612,8 +622,8 @@ export function MapPage() {
           />
         </div>
         {chrome === "desktop" && detail ? (
-          <aside className="map-dock map-dock-right" aria-label={destination ? "Cómo llegar" : sheetTitle}>
-            <h2>{destination ? "Cómo llegar" : sheetTitle}</h2>
+          <aside className="map-dock map-dock-right" aria-label={rightDockTitle}>
+            <h2>{rightDockTitle}</h2>
             {detail}
           </aside>
         ) : null}
