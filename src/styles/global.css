@@ -1904,3 +1904,8 @@ a {
   }
 }
 
+.list-search {
+  margin: 0 var(--map-gap) var(--map-gap);
+  padding-inline: var(--map-gap);
+}
+

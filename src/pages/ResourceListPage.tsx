@@ -5,6 +5,7 @@ import { FilterPanel } from "@/components/resources/FilterPanel";
 import { useResourceFilters } from "@/hooks/useResourceFilters";
 import { filtersToSearchParams } from "@/lib/resourceFilters";
 import { statusLabel, typeLabel } from "@/lib/resourceLabels";
+import { filterResourcesBySearch } from "@/lib/resourceSearch";
 import { fetchResourcesMap } from "@/services/resources";
 
 const PAGE_SIZE = 25;
@@ -15,6 +16,7 @@ export function ResourceListPage() {
   const [loading, setLoading] = useState(filters.type !== "ninguno");
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const resourceQuery = `${filters.type}|${filters.status}`;
   const [trackedResourceQuery, setTrackedResourceQuery] = useState(resourceQuery);
   // Reinicia la página y la carga en este render cuando cambian los filtros.
@@ -55,16 +57,21 @@ export function ResourceListPage() {
     };
   }, [filters.type, filters.status]);
 
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const filteredItems = useMemo(
+    () => filterResourcesBySearch(items, search),
+    [items, search],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
 
   const pageItems = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
-    return items.slice(start, start + PAGE_SIZE);
-  }, [items, currentPage]);
+    return filteredItems.slice(start, start + PAGE_SIZE);
+  }, [filteredItems, currentPage]);
 
-  const from = items.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const to = Math.min(currentPage * PAGE_SIZE, items.length);
+  const from = filteredItems.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const to = Math.min(currentPage * PAGE_SIZE, filteredItems.length);
 
   const mapQuery = filtersToSearchParams(filters).toString();
   const mapHref = mapQuery ? `/mapa?${mapQuery}` : "/mapa";
@@ -75,7 +82,7 @@ export function ResourceListPage() {
         <div>
           <h1>Listado de recursos</h1>
           <p className="list-subtitle">
-            Filtros por tipo y estado. Para buscar una calle, usá el mapa.
+            Filtrá por tipo y estado, o buscá por nombre o dirección.
           </p>
         </div>
         <Link to={mapHref} className="btn-toolbar">
@@ -93,7 +100,7 @@ export function ResourceListPage() {
           setPage(1);
           clearFilters();
         }}
-        resultCount={items.length}
+        resultCount={filteredItems.length}
         loading={loading}
       />
 
@@ -102,6 +109,20 @@ export function ResourceListPage() {
           {error}
         </p>
       ) : null}
+
+      <label className="field list-search">
+        <span>Buscar</span>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Nombre o dirección"
+          aria-label="Buscar por nombre o dirección"
+        />
+      </label>
 
       <div className="list-table-wrap">
         <table className="list-table">
@@ -115,10 +136,12 @@ export function ResourceListPage() {
             </tr>
           </thead>
           <tbody>
-            {!loading && items.length === 0 ? (
+            {!loading && filteredItems.length === 0 ? (
               <tr>
                 <td colSpan={5} className="list-empty">
-                  No hay recursos con esos filtros.
+                  {search.trim()
+                    ? `No hay recursos que coincidan con «${search}».`
+                    : "No hay recursos con esos filtros."}
                 </td>
               </tr>
             ) : null}
@@ -149,7 +172,7 @@ export function ResourceListPage() {
         </table>
       </div>
 
-      {items.length > 0 ? (
+      {filteredItems.length > 0 ? (
         <div className="list-pagination">
           <button
             type="button"
@@ -160,7 +183,8 @@ export function ResourceListPage() {
             Anterior
           </button>
           <span className="list-pagination-info">
-            {from}–{to} de {items.length} · Página {currentPage} / {totalPages}
+            {from}–{to} de {filteredItems.length} · Página {currentPage} /{" "}
+            {totalPages}
           </span>
           <button
             type="button"
@@ -175,4 +199,3 @@ export function ResourceListPage() {
     </div>
   );
 }
-
