@@ -194,6 +194,7 @@ export function MapPage() {
     const query = addressQuery.trim();
     if (!query) return;
     setAddressSearching(true);
+    if (error) setDismissed((current) => current.filter((text) => text !== error));
     setError(null);
     try {
       const result = await geocodeCityAddress(query);
