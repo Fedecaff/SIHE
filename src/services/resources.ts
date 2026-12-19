@@ -14,7 +14,7 @@ import {
   loginErrorFromAuth,
   setRememberSession,
 } from "@/lib/authSession";
-import { supabase } from "@/lib/supabase";
+import { createEphemeralAuthClient, supabase } from "@/lib/supabase";
 type ProfileRow = {
   id: string;
   email: string;
@@ -292,11 +292,15 @@ export async function createUserAccount(input: {
   role: UserRole;
 }): Promise<void> {
   const { data: sessionData } = await supabase.auth.getSession();
-  const adminSession = sessionData.session;
-  if (!adminSession) {
-    throw new Error("SesiÃ³n de administrador no vÃ¡lida");
+  if (!sessionData.session) {
+    throw new Error("Sesión de administrador no válida");
   }
-  const { data, error } = await supabase.auth.signUp({
+
+  // signUp en el cliente principal reemplaza la sesión del admin y dispara
+  // onAuthStateChange → el guard de admin redirige al mapa. Usamos un cliente
+  // efímero aislado para el alta; el upsert de profiles sigue con la sesión admin.
+  const signupClient = createEphemeralAuthClient();
+  const { data, error } = await signupClient.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
@@ -310,17 +314,8 @@ export async function createUserAccount(input: {
   if (error) {
     throw new Error(
       /signups not allowed|not allowed/i.test(error.message)
-        ? "Supabase bloquea altas desde el cliente. ActivÃ¡ â€œAllow new usersâ€ en Auth (sin registro pÃºblico en la app) o creÃ¡ el usuario en Auth y su perfil."
+        ? 'Supabase bloquea altas desde el cliente. Activá "Allow new users" en Auth (sin registro público en la app) o creá el usuario en Auth y su perfil.'
         : error.message || "No se pudo crear el usuario",
-    );
-  }
-  const { error: restoreError } = await supabase.auth.setSession({
-    access_token: adminSession.access_token,
-    refresh_token: adminSession.refresh_token,
-  });
-  if (restoreError) {
-    throw new Error(
-      "Usuario creado, pero se perdiÃ³ la sesiÃ³n de admin. VolvÃ© a iniciar sesiÃ³n.",
     );
   }
   if (data.user) {
