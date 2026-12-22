@@ -36,6 +36,10 @@ vi.mock("react-leaflet", () => ({
   WMSTileLayer: () => null,
   LayerGroup: ({ children }: { children?: ReactNode }) => children,
   Popup: () => null,
+  useMap: () => ({
+    getPane: () => null,
+    createPane: () => ({ style: {} }),
+  }),
 }));
 
 const FIRE_ID = "11111111-1111-4111-8111-111111111111";

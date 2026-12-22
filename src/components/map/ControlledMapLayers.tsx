@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import {
   CircleMarker,
   LayerGroup,
   Popup,
   TileLayer,
   WMSTileLayer,
+  useMap,
 } from "react-leaflet";
 import {
   BASE_LAYER_ESRI_SAT,
@@ -88,6 +89,7 @@ export function ControlledMapLayers({
 
   return (
     <>
+      <SatelliteOverlayPane />
       {baseLayer === BASE_LAYER_ESRI_SAT ? (
         <TileLayer
           key={BASE_LAYER_ESRI_SAT}
@@ -143,6 +145,7 @@ export function ControlledMapLayers({
       {overlays.includes(OVERLAY_MODIS) ? (
         <TileLayer
           key={OVERLAY_MODIS}
+          pane="satellite"
           url={gibsUrl(GIBS_MODIS_721, date)}
           attribution={GIBS_ATTRIBUTION}
           maxNativeZoom={GIBS_NATIVE_ZOOM}
@@ -154,6 +157,7 @@ export function ControlledMapLayers({
       {overlays.includes(OVERLAY_VIIRS) ? (
         <TileLayer
           key={OVERLAY_VIIRS}
+          pane="satellite"
           url={gibsUrl(GIBS_VIIRS_M11, date)}
           attribution={GIBS_ATTRIBUTION}
           maxNativeZoom={GIBS_NATIVE_ZOOM}
@@ -165,6 +169,7 @@ export function ControlledMapLayers({
       {overlays.includes(OVERLAY_WMS) ? (
         <WMSTileLayer
           key={OVERLAY_WMS}
+          pane="satellite"
           url={GIBS_WMS_URL}
           version={GIBS_WMS_VERSION}
           params={wmsParams}
@@ -182,6 +187,19 @@ export function ControlledMapLayers({
       ) : null}
     </>
   );
+}
+
+/** Por encima del tilePane (200) y debajo de firms (450), para que un mapa
+ *  base nuevo no tape MODIS/VIIRS/WMS al cambiar de capa. */
+function SatelliteOverlayPane() {
+  const map = useMap();
+  useLayoutEffect(() => {
+    if (!map.getPane("satellite")) {
+      const pane = map.createPane("satellite");
+      pane.style.zIndex = "250";
+    }
+  }, [map]);
+  return null;
 }
 
 function markerKey(point: FirmsHotspot): string {
