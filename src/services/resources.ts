@@ -124,25 +124,36 @@ export async function fetchResourceDetail(
   }
   return { ...item, verifier_name };
 }
+
+const HISTORY_FETCH_SIZE = 1000;
+
 export async function fetchResourceHistory(
   resourceId: string,
 ): Promise<ResourceHistoryItem[]> {
-  const { data, error } = await supabase
-    .from("resource_history")
-    .select("id, action, payload, created_at, user_id")
-    .eq("resource_id", resourceId)
-    .order("created_at", { ascending: false })
-    .limit(30);
-  if (error) {
-    throw new Error(error.message || "No se pudo cargar el historial");
-  }
-  const rows = (data ?? []) as {
+  const rows: {
     id: string;
     action: string;
     payload: Record<string, unknown>;
     created_at: string;
     user_id: string;
-  }[];
+  }[] = [];
+  let from = 0;
+
+  for (;;) {
+    const { data, error } = await supabase
+      .from("resource_history")
+      .select("id, action, payload, created_at, user_id")
+      .eq("resource_id", resourceId)
+      .order("created_at", { ascending: false })
+      .range(from, from + HISTORY_FETCH_SIZE - 1);
+    if (error) {
+      throw new Error(error.message || "No se pudo cargar el historial");
+    }
+    const batch = (data ?? []) as typeof rows;
+    rows.push(...batch);
+    if (batch.length < HISTORY_FETCH_SIZE) break;
+    from += HISTORY_FETCH_SIZE;
+  }
   const userIds = [...new Set(rows.map((r) => r.user_id))];
   const nameById = new Map<string, string>();
   if (userIds.length > 0) {

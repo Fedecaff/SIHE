@@ -1087,6 +1087,17 @@ a {
   color: var(--color-muted);
 }
 
+.detail-card .list-pagination {
+  margin: 8px -18px -16px;
+  padding-left: 8px;
+  padding-right: 8px;
+  max-width: calc(100% + 36px);
+}
+
+.detail-card .list-pagination-info {
+  max-width: 100%;
+}
+
 .list-pagination .btn-toolbar:disabled {
   opacity: 0.45;
   cursor: not-allowed;

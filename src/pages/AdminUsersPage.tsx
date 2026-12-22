@@ -10,6 +10,8 @@ import {
 } from "@/services/resources";
 import { UserRole, type ProfileAdmin } from "@/types/sihe";
 
+const PAGE_SIZE = 25;
+
 type EditState = {
   id: string;
   name: string;
@@ -25,6 +27,7 @@ export function AdminUsersPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,9 +35,21 @@ export function AdminUsersPage() {
   const [institution, setInstitution] = useState("");
   const [role, setRole] = useState<UserRole>(UserRole.Operador);
 
+  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageUsers = users.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+  const from = users.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const to = Math.min(currentPage * PAGE_SIZE, users.length);
+
   async function reload() {
     const data = await listProfiles();
     setUsers(data);
+    setPage((current) =>
+      Math.min(current, Math.max(1, Math.ceil(data.length / PAGE_SIZE))),
+    );
   }
 
   useEffect(() => {
@@ -193,7 +208,7 @@ export function AdminUsersPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {pageUsers.map((u) => (
                 <tr key={u.id}>
                   <td>
                     <div>{u.name}</div>
@@ -232,6 +247,30 @@ export function AdminUsersPage() {
           </table>
         )}
       </div>
+
+      {!loading && users.length > 0 ? (
+        <div className="list-pagination">
+          <button
+            type="button"
+            className="btn-toolbar"
+            disabled={currentPage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Anterior
+          </button>
+          <span className="list-pagination-info">
+            {from}–{to} de {users.length} · Página {currentPage} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn-toolbar"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Siguiente
+          </button>
+        </div>
+      ) : null}
 
       {edit ? (
         <section className="form-card">

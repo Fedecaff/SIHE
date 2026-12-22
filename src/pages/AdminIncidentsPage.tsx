@@ -18,6 +18,8 @@ import {
 } from "@/services/admin";
 import type { IncidentStatus } from "@/types/sihe";
 
+const PAGE_SIZE = 25;
+
 export function AdminIncidentsPage() {
   const { user } = useAuth();
   const [filter, setFilter] = useState<IncidentStatus | "todas">("pendiente");
@@ -28,12 +30,23 @@ export function AdminIncidentsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   // Al cambiar el filtro, la lista vuelve a cargarse en este render.
   if (trackedFilter !== filter) {
     setTrackedFilter(filter);
     setLoading(true);
     setError(null);
+    setPage(1);
   }
+
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = items.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+  const from = items.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const to = Math.min(currentPage * PAGE_SIZE, items.length);
 
   async function reload(status: IncidentStatus | "todas") {
     setLoading(true);
@@ -41,6 +54,9 @@ export function AdminIncidentsPage() {
     try {
       const data = await listIncidentsForAdmin(status);
       setItems(data);
+      setPage((current) =>
+        Math.min(current, Math.max(1, Math.ceil(data.length / PAGE_SIZE))),
+      );
     } catch (err: unknown) {
       setError(toUserMessage(err, "Error al cargar"));
     } finally {
@@ -144,7 +160,7 @@ export function AdminIncidentsPage() {
         {!loading && items.length === 0 ? (
           <li className="muted">No hay incidencias con ese filtro.</li>
         ) : null}
-        {items.map((row) => (
+        {pageItems.map((row) => (
           <li key={row.id} className="incident-card">
             <div className="incident-card-head">
               <strong>{row.resource_name ?? "Recurso"}</strong>
@@ -203,6 +219,30 @@ export function AdminIncidentsPage() {
           </li>
         ))}
       </ul>
+
+      {!loading && items.length > 0 ? (
+        <div className="list-pagination">
+          <button
+            type="button"
+            className="btn-toolbar"
+            disabled={currentPage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Anterior
+          </button>
+          <span className="list-pagination-info">
+            {from}–{to} de {items.length} · Página {currentPage} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn-toolbar"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Siguiente
+          </button>
+        </div>
+      ) : null}
 
       {photoUrl ? (
         <div className="photo-modal" role="dialog" aria-label="Foto">

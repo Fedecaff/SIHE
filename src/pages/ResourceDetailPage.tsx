@@ -22,6 +22,8 @@ import type {
   ResourceIncidentItem,
 } from "@/types/sihe";
 
+const PAGE_SIZE = 25;
+
 export function ResourceDetailPage() {
   const { id = "" } = useParams();
   return <ResourceDetail key={id} />;
@@ -37,6 +39,7 @@ function ResourceDetail() {
   const [pending, setPending] = useState<ResourceIncidentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
 
   useEffect(() => {
     if (!id) return;
@@ -87,6 +90,15 @@ function ResourceDetail() {
   }
 
   const mapHref = `/mapa?focus=${resource.id}`;
+  const totalHistoryPages = Math.max(1, Math.ceil(history.length / PAGE_SIZE));
+  const currentHistoryPage = Math.min(historyPage, totalHistoryPages);
+  const pageHistory = history.slice(
+    (currentHistoryPage - 1) * PAGE_SIZE,
+    currentHistoryPage * PAGE_SIZE,
+  );
+  const historyFrom =
+    history.length === 0 ? 0 : (currentHistoryPage - 1) * PAGE_SIZE + 1;
+  const historyTo = Math.min(currentHistoryPage * PAGE_SIZE, history.length);
 
   return (
     <div className="detail-page">
@@ -195,17 +207,43 @@ function ResourceDetail() {
         {history.length === 0 ? (
           <p className="muted">Sin cambios registrados.</p>
         ) : (
-          <ul className="detail-list">
-            {history.map((h) => (
-              <li key={h.id}>
-                <strong>{historyActionLabel(h.action)}</strong>
-                <small>
-                  {formatDateTime(h.created_at)}
-                  {h.user_name ? ` · ${h.user_name}` : ""}
-                </small>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="detail-list">
+              {pageHistory.map((h) => (
+                <li key={h.id}>
+                  <strong>{historyActionLabel(h.action)}</strong>
+                  <small>
+                    {formatDateTime(h.created_at)}
+                    {h.user_name ? ` · ${h.user_name}` : ""}
+                  </small>
+                </li>
+              ))}
+            </ul>
+            <div className="list-pagination">
+              <button
+                type="button"
+                className="btn-toolbar"
+                disabled={currentHistoryPage <= 1}
+                onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+              >
+                Anterior
+              </button>
+              <span className="list-pagination-info">
+                {historyFrom}–{historyTo} de {history.length} · Página{" "}
+                {currentHistoryPage} / {totalHistoryPages}
+              </span>
+              <button
+                type="button"
+                className="btn-toolbar"
+                disabled={currentHistoryPage >= totalHistoryPages}
+                onClick={() =>
+                  setHistoryPage((p) => Math.min(totalHistoryPages, p + 1))
+                }
+              >
+                Siguiente
+              </button>
+            </div>
+          </>
         )}
       </section>
 

@@ -20,38 +20,50 @@ export type AdminIncidentRow = {
   reviewed_at: string | null;
 };
 
+const INCIDENT_FETCH_SIZE = 1000;
+
+type AdminIncidentQueryRow = {
+  id: string;
+  resource_id: string;
+  type: IncidentType;
+  description: string;
+  suggested_status: ResourceStatus | null;
+  status: IncidentStatus;
+  photo_path: string | null;
+  created_at: string;
+  reporter_id: string;
+  reviewed_at: string | null;
+};
+
 export async function listIncidentsForAdmin(
   statusFilter: IncidentStatus | "todas" = "pendiente",
 ): Promise<AdminIncidentRow[]> {
-  let query = supabase
-    .from("incidents")
-    .select(
-      "id, resource_id, type, description, suggested_status, status, photo_path, created_at, reporter_id, reviewed_at",
-    )
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const rows: AdminIncidentQueryRow[] = [];
+  let from = 0;
 
-  if (statusFilter !== "todas") {
-    query = query.eq("status", statusFilter);
+  for (;;) {
+    let query = supabase
+      .from("incidents")
+      .select(
+        "id, resource_id, type, description, suggested_status, status, photo_path, created_at, reporter_id, reviewed_at",
+      )
+      .order("created_at", { ascending: false })
+      .range(from, from + INCIDENT_FETCH_SIZE - 1);
+
+    if (statusFilter !== "todas") {
+      query = query.eq("status", statusFilter);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(error.message || "No se pudieron cargar las incidencias");
+    }
+
+    const batch = (data ?? []) as AdminIncidentQueryRow[];
+    rows.push(...batch);
+    if (batch.length < INCIDENT_FETCH_SIZE) break;
+    from += INCIDENT_FETCH_SIZE;
   }
-
-  const { data, error } = await query;
-  if (error) {
-    throw new Error(error.message || "No se pudieron cargar las incidencias");
-  }
-
-  const rows = (data ?? []) as Array<{
-    id: string;
-    resource_id: string;
-    type: IncidentType;
-    description: string;
-    suggested_status: ResourceStatus | null;
-    status: IncidentStatus;
-    photo_path: string | null;
-    created_at: string;
-    reporter_id: string;
-    reviewed_at: string | null;
-  }>;
 
   const resourceIds = [...new Set(rows.map((r) => r.resource_id))];
   const reporterIds = [...new Set(rows.map((r) => r.reporter_id))];
