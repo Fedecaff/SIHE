@@ -48,17 +48,69 @@ vi.mock("react-leaflet", () => ({
   }: {
     title?: string;
     children?: ReactNode;
-    eventHandlers?: { popupclose?: () => void };
-  }) => (
-    <div role="img" title={title ?? ""}>
-      {children}
-      {eventHandlers?.popupclose ? (
-        <button type="button" aria-label="Cerrar popup" onClick={eventHandlers.popupclose}>
-          ×
+    eventHandlers?: {
+      popupopen?: (event: {
+        popup: {
+          getElement: () => HTMLElement;
+          on: (type: string, fn: () => void) => void;
+          off: (type: string, fn: () => void) => void;
+        };
+      }) => void;
+      popupclose?: () => void;
+    };
+  }) => {
+    function fakePopup() {
+      const closeBtn = document.createElement("a");
+      closeBtn.className = "leaflet-popup-close-button";
+      const root = document.createElement("div");
+      root.appendChild(closeBtn);
+      const handlers = new Map<string, () => void>();
+      return {
+        closeBtn,
+        popup: {
+          getElement: () => root,
+          on(type: string, fn: () => void) {
+            handlers.set(type, fn);
+          },
+          off(type: string, fn: () => void) {
+            if (handlers.get(type) === fn) handlers.delete(type);
+          },
+        },
+      };
+    }
+
+    return (
+      <div role="img" title={title ?? ""}>
+        {children}
+        {eventHandlers?.popupopen ? (
+          <button
+            type="button"
+            aria-label="Cerrar popup"
+            onClick={() => {
+              const { closeBtn, popup } = fakePopup();
+              eventHandlers.popupopen?.({ popup });
+              closeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            }}
+          >
+            ×
+          </button>
+        ) : null}
+        <button
+          type="button"
+          aria-label="Cerrar popup por mapa"
+          onClick={() => {
+            if (eventHandlers?.popupopen) {
+              const { popup } = fakePopup();
+              eventHandlers.popupopen({ popup });
+            }
+            eventHandlers?.popupclose?.();
+          }}
+        >
+          mapa
         </button>
-      ) : null}
-    </div>
-  ),
+      </div>
+    );
+  },
   CircleMarker: ({
     eventHandlers,
     children,
@@ -158,7 +210,7 @@ describe("MapView", () => {
     expect(cluster?.html).toContain('title="Grupo de 2 recursos"');
   });
 
-  it("al cerrar el popup de Tu ubicación llama a onClearUserLocation", () => {
+  it("la X del popup de Tu ubicación llama a onClearUserLocation", () => {
     const onClearUserLocation = vi.fn();
     render(
       <MemoryRouter>
@@ -173,6 +225,23 @@ describe("MapView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cerrar popup" }));
     expect(onClearUserLocation).toHaveBeenCalledTimes(1);
+  });
+
+  it("cerrar el popup de Tu ubicación sin la X no llama a onClearUserLocation", () => {
+    const onClearUserLocation = vi.fn();
+    render(
+      <MemoryRouter>
+        <MapView
+          items={[]}
+          locateToken={0}
+          userLocation={{ lat: -28.46, lng: -65.77 }}
+          onClearUserLocation={onClearUserLocation}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar popup por mapa" }));
+    expect(onClearUserLocation).not.toHaveBeenCalled();
   });
 
   it("llama a invalidateSize cuando el contenedor cambia de tamaño", () => {

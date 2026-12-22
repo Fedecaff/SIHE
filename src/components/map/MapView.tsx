@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   Circle,
@@ -11,6 +11,7 @@ import {
 } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
+import type { LeafletEvent, Popup as LeafletPopup } from "leaflet";
 import type { ResourceMapItem } from "@/types/sihe";
 import { CATAMARCA_CENTER, MAP_DEFAULT_ZOOM } from "@/lib/mapConstants";
 import { createSvgIcon, resourceMapIcon } from "@/lib/mapIcons";
@@ -358,17 +359,10 @@ export function MapView({
         : null}
 
       {userLocation ? (
-        <Marker
-          pane="resources"
+        <UserLocationMarker
           position={[userLocation.lat, userLocation.lng]}
-          icon={userIcon}
-          title="Tu ubicación"
-          eventHandlers={{
-            popupclose: () => onClearUserLocation?.(),
-          }}
-        >
-          <Popup>Tu ubicación</Popup>
-        </Marker>
+          onClear={onClearUserLocation}
+        />
       ) : null}
 
       {addressTarget ? (
@@ -418,6 +412,50 @@ export function MapView({
   );
 }
 type ViewPadding = { top: number; right: number; bottom: number; left: number };
+
+/** Solo la X del popup quita el punto; cerrar por mapa u otro popup lo deja. */
+function UserLocationMarker({
+  position,
+  onClear,
+}: {
+  position: [number, number];
+  onClear?: () => void;
+}) {
+  const onClearRef = useRef(onClear);
+  useEffect(() => {
+    onClearRef.current = onClear;
+  }, [onClear]);
+
+  return (
+    <Marker
+      pane="resources"
+      position={position}
+      icon={userIcon}
+      title="Tu ubicación"
+      eventHandlers={{
+        popupopen(event: LeafletEvent & { popup: LeafletPopup }) {
+          const root = event.popup.getElement();
+          const closeBtn = root?.querySelector(".leaflet-popup-close-button");
+          if (!(closeBtn instanceof HTMLElement)) return;
+
+          // Captura: corre antes del handler de Leaflet que cierra el popup
+          // y dispara remove (si escucháramos en bubble, el cleanup nos borraría).
+          const onClick = () => onClearRef.current?.();
+          closeBtn.addEventListener("click", onClick, true);
+
+          const cleanup = () => {
+            closeBtn.removeEventListener("click", onClick, true);
+            event.popup.off("remove", cleanup);
+          };
+          event.popup.on("remove", cleanup);
+        },
+      }}
+    >
+      <Popup>Tu ubicación</Popup>
+    </Marker>
+  );
+}
+
 function SizeSync() {
   const map = useMap();
   useEffect(() => {
