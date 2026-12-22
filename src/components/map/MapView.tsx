@@ -44,6 +44,7 @@ type Props = {
   addressTarget?: FlyToTarget | null;
   userLocation?: UserLocation | null;
   onUserLocation?: (pos: UserLocation) => void;
+  onClearUserLocation?: () => void;
   onLocateError?: (message: string) => void;
   onSelectResource?: (item: ResourceMapItem) => void;
   fireEvents?: FireEventMapItem[];
@@ -227,6 +228,7 @@ export function MapView({
   addressTarget,
   userLocation,
   onUserLocation,
+  onClearUserLocation,
   onLocateError,
   onSelectResource,
   fireEvents = [],
@@ -361,6 +363,9 @@ export function MapView({
           position={[userLocation.lat, userLocation.lng]}
           icon={userIcon}
           title="Tu ubicación"
+          eventHandlers={{
+            popupclose: () => onClearUserLocation?.(),
+          }}
         >
           <Popup>Tu ubicación</Popup>
         </Marker>

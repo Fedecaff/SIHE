@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { MapView } from "@/components/map/MapView";
@@ -41,9 +41,22 @@ vi.mock("react-leaflet", () => ({
   Popup: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   LayerGroup: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Polyline: () => null,
-  Marker: ({ title, children }: { title?: string; children?: ReactNode }) => (
+  Marker: ({
+    title,
+    children,
+    eventHandlers,
+  }: {
+    title?: string;
+    children?: ReactNode;
+    eventHandlers?: { popupclose?: () => void };
+  }) => (
     <div role="img" title={title ?? ""}>
       {children}
+      {eventHandlers?.popupclose ? (
+        <button type="button" aria-label="Cerrar popup" onClick={eventHandlers.popupclose}>
+          ×
+        </button>
+      ) : null}
     </div>
   ),
   CircleMarker: ({
@@ -143,6 +156,23 @@ describe("MapView", () => {
 
     const cluster = createdIcons.find((icon) => icon.html?.includes("Grupo de"));
     expect(cluster?.html).toContain('title="Grupo de 2 recursos"');
+  });
+
+  it("al cerrar el popup de Tu ubicación llama a onClearUserLocation", () => {
+    const onClearUserLocation = vi.fn();
+    render(
+      <MemoryRouter>
+        <MapView
+          items={[]}
+          locateToken={0}
+          userLocation={{ lat: -28.46, lng: -65.77 }}
+          onClearUserLocation={onClearUserLocation}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar popup" }));
+    expect(onClearUserLocation).toHaveBeenCalledTimes(1);
   });
 
   it("llama a invalidateSize cuando el contenedor cambia de tamaño", () => {

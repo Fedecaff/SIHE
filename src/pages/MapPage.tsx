@@ -136,6 +136,10 @@ export function MapPage() {
     setError(null);
   }, []);
 
+  const handleClearUserLocation = useCallback(() => {
+    setUserLocation(null);
+  }, []);
+
   const handleLocateError = useCallback((message: string) => {
     setError(message);
   }, []);
@@ -567,6 +571,7 @@ export function MapPage() {
             addressTarget={addressTarget}
             userLocation={userLocation}
             onUserLocation={handleUserLocation}
+            onClearUserLocation={handleClearUserLocation}
             onLocateError={handleLocateError}
             onSelectResource={(item) => {
               setSelected(item);
